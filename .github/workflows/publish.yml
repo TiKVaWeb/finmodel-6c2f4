@@ -1,0 +1,33 @@
+name: Publish HTML
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore HTML
+        env:
+          FINMODEL_HTML: ${{ secrets.FINMODEL_HTML }}
+        run: |
+          test -n "$FINMODEL_HTML"
+          mkdir public
+          printf '%s' "$FINMODEL_HTML" | base64 --decode | gzip --decompress > public/index.html
+          test -s public/index.html
+      - name: Upload page
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy page
+        id: deployment
+        uses: actions/deploy-pages@v4
